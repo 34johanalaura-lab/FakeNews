@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FakeNews | Detector de desinformación</title>
+<style>
+:root{--navy:#172554;--blue:#3156a5;--ink:#20283a;--muted:#68738a;--line:#dce3f0;--bg:#f7f9fd;--green:#18794e;--amber:#936000;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink);color-scheme:light}
+header{background:linear-gradient(120deg,#172554,#3156a5);color:#fff;padding:25px max(18px,calc((100% - 1050px)/2))}
+header h1{margin:0;letter-spacing:2px;font-size:30px}header p{margin:7px 0 0;color:#e2eaff}
+main{max-width:1050px;margin:23px auto;padding:0 17px}.notice{background:#fff8e7;border:1px solid #f0d99b;padding:13px;border-radius:11px;line-height:1.45;margin-bottom:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}.tab{padding:10px 14px;border:1px solid var(--line);background:white;border-radius:9px;cursor:pointer;font-weight:bold}.tab.active{background:var(--navy);color:white}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:19px;box-shadow:0 5px 20px #1c31500a}
+label{display:block;font-weight:bold;margin:12px 0 6px}textarea,input[type=text],input[type=date],select{width:100%;padding:11px;border:1px solid #9aa8bd;border-radius:9px;font:inherit;background:#fff!important;color:#20283a!important}textarea{min-height:105px;resize:vertical}textarea::placeholder,input::placeholder{color:#68738a!important;opacity:1}
+small,.muted{color:var(--muted);line-height:1.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+button.primary{margin-top:15px;background:var(--blue);color:white;border:0;border-radius:9px;padding:12px 17px;font-weight:bold;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+.preview{display:none;max-width:100%;max-height:300px;margin-top:12px;border-radius:10px}.full{width:100%;background:#111}
+#result{display:none;margin-top:16px}.status{font-size:22px;font-weight:bold;margin:8px 0}.metric{background:#f0f4ff;padding:13px;border-radius:10px}.item{padding:10px 0;border-bottom:1px solid var(--line);line-height:1.45}.item:last-child{border:0}.pill{display:inline-block;background:#edf2ff;color:#24437f;padding:5px 9px;border-radius:20px;margin:3px;font-size:13px}
+.good{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}h2{font-size:20px;margin:0 0 8px}h3{font-size:16px;margin:19px 0 6px}footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}header h1{font-size:25px}}
+</style></head>
+<body>
+<header><h1>FAKENEWS</h1><p>Detector y analizador de posible desinformación</p></header>
+<main>
+<div class="notice"><b>Prototipo académico:</b> el análisis de imágenes usa un servicio externo especializado. Su resultado es una estimación, no una prueba definitiva. El texto se analiza mediante señales lingüísticas y evidencias ingresadas por el usuario. Los videos todavía requieren revisión contextual.</div>
+<div class="tabs">
+<button class="tab active" data-tab="text">Texto / redes</button><button class="tab" data-tab="image">Imagen</button><button class="tab" data-tab="video">Video</button>
+</div>
+<section class="card" id="textPanel">
+<h2>1. Ingresar publicación</h2>
+<label for="content">Texto de la noticia o publicación</label><textarea id="content" placeholder="Pega aquí el texto que quieres analizar..."></textarea>
+</section>
+<section class="card" id="imagePanel" hidden>
+<h2>1. Examinar imagen</h2>
+<p class="muted">Selecciona una imagen para analizar sus características visuales mediante el detector de IA de Sightengine. El archivo se enviará a ese servicio para procesarlo. Evita subir imágenes privadas o sensibles.</p>
+<input type="file" id="imageFile" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+<img id="imagePreview" class="preview" alt="Vista previa">
+<label for="imageContext">¿Qué observas o qué te genera dudas? (opcional)</label>
+<textarea id="imageContext" placeholder="Ej. La imagen afirma que ocurrió algo hoy, pero no muestra fecha ni lugar..."></textarea>
+</section>
+<section class="card" id="videoPanel" hidden>
+<h2>1. Examinar video</h2>
+<p class="muted">Carga un video de TikTok, WhatsApp u otra plataforma. Este prototipo todavía no realiza detección automática de IA en videos.</p>
+<input type="file" id="videoFile" accept="video/*"><video id="videoPreview" class="preview full" controls></video>
+<label for="videoContext">¿Qué sucede o qué se afirma en el video?</label>
+<textarea id="videoContext" placeholder="Describe brevemente lo que muestra o dice el video y qué te parece sospechoso..."></textarea>
+<label for="videoConcern">¿Qué deseas revisar?</label>
+<select id="videoConcern"><option value="contexto">Contexto: fecha, lugar o situación</option><option value="edicion">Posibles cortes, edición o alteración</option><option value="audio">Relación entre audio e imágenes</option><option value="afirmacion">Una afirmación del video</option><option value="otro">Otro motivo de duda</option></select>
+</section>
+<section class="card" id="textEvidencePanel" style="margin-top:13px">
+<h2>2. Revisar contexto y evidencias</h2>
+<div class="grid"><div><label for="source">Fuente o sitio donde apareció</label><input id="source" type="text" placeholder="Ej. nombre del medio o URL"></div><div><label for="date">Fecha de publicación (si se conoce)</label><input id="date" type="date"></div></div>
+<label for="support">Evidencia que respalda la afirmación (si encontraste alguna)</label><textarea id="support" placeholder="Ej. una fuente oficial confirma el dato. Incluye el nombre o enlace..."></textarea>
+<label for="contradict">Evidencia que contradice la afirmación (si encontraste alguna)</label><textarea id="contradict" placeholder="Ej. una institución publicó una aclaración que contradice el dato..."></textarea>
+<label for="context">¿Hay señales de que falta contexto o que se mezclan fechas/lugares?</label>
+<select id="context"><option value="unknown">No sé / no se ha comprobado</option><option value="yes">Sí, hay indicios de contexto incompleto</option><option value="no">No se han encontrado indicios</option></select>
+</section>
+<div style="text-align:center;margin:14px 0"><button class="primary" id="analyze">Analizar información</button></div>
+<section id="result" class="card">
+<h2>3. Informe del algoritmo</h2><div class="grid">
+<div class="metric" id="scoreMetric"><small>Indicador de señales textuales</small><div class="status" id="riskScore">—</div></div>
+<div class="metric"><small id="evaluationTitle">Evaluación de evidencia</small><div class="status" id="classification">—</div></div></div>
+<div id="signalsSection"><h3>Señales identificadas</h3><div id="signals"></div></div>
+<h3 id="evidenceTitle">Evaluación de fuentes y evidencias</h3><div id="evidence"></div>
+<h3>Recomendaciones</h3><div id="recommendations"></div><p class="muted" id="explanation"></p>
+</section>
+</main><footer>FakeNews · Prototipo académico · Los resultados son orientativos y no sustituyen una verificación profesional.</footer>
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['text','image','video'].forEach(k=>$(k+'Panel').hidden=k!==b.dataset.tab);$('textEvidencePanel').hidden=b.dataset.tab!=='text';$('result').style.display='none';});
+$('imageFile').onchange=e=>{let f=e.target.files[0];if(f){$('imagePreview').src=URL.createObjectURL(f);$('imagePreview').style.display='block'}};
+$('videoFile').onchange=e=>{let f=e.target.files[0];if(f){$('videoPreview').src=URL.createObjectURL(f);$('videoPreview').style.display='block'}};
+const rules=[['Lenguaje alarmista',/\b(urgente|impactante|escándalo|aterrador|última hora|no lo quieren|te lo ocultan)\b/i],['Presión para compartir',/\b(compártelo|comparte|difunde|reenvía|hazlo viral)\b/i],['Afirmaciones absolutas',/\b(siempre|nunca|todos|nadie|100%|sin excepción|garantizado)\b/i],['Apelación conspirativa',/\b(la verdad que ocultan|ellos no quieren que sepas|los medios lo esconden|despierta)\b/i],['Lenguaje emocional intenso',/\b(pánico|miedo|traición|enemigo|amenaza|catástrofe)\b/i]];
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showResult(label,cls,ev,tips,why){$('classification').textContent=label;$('classification').className='status '+cls;$('evidence').innerHTML=ev.map(x=>'<div class="item">'+esc(x)+'</div>').join('');$('recommendations').innerHTML=tips.map(x=>'<div class="item">✓ '+esc(x)+'</div>').join('');$('explanation').textContent=why;$('result').style.display='block';$('result').scrollIntoView({behavior:'smooth'});}
+async function analyze(){
+ let active=document.querySelector('.tab.active').dataset.tab,btn=$('analyze');$('result').style.display='none';
+ if(active==='image'){
+   const file=$('imageFile').files[0];if(!file){alert('Selecciona una imagen primero.');return}
+   if(file.size>12*1024*1024){alert('La imagen supera el límite de 12 MB del servicio.');return}
+   btn.disabled=true;btn.textContent='Analizando imagen…';
+   try{
+     const fd=new FormData();fd.append('image',file);
+     const response=await fetch('/analyze-image',{method:'POST',body:fd});
+     const data=await response.json();if(!response.ok)throw new Error(data.error||'No se pudo analizar la imagen.');
+     const pct=Math.round(data.ai_generated*100);
+     $('scoreMetric').hidden=true;$('signalsSection').hidden=true;$('evaluationTitle').textContent='Resultado del detector externo';
+     let label,cls,msg;
+     if(pct>=70){label='SEÑAL ALTA DE IA';cls='warn';msg='El modelo estima una probabilidad alta de generación o edición mediante IA.'}
+     else if(pct>=30){label='RESULTADO INCONCLUSO';cls='warn';msg='El modelo encontró una señal intermedia; no permite concluir si la imagen fue generada por IA.'}
+     else{label='SEÑAL BAJA DE IA';cls='good';msg='El modelo estima una probabilidad baja de generación o edición mediante IA. Esto no demuestra que la imagen sea auténtica.'}
+     $('classification').textContent=label;$('classification').className='status '+cls;
+     $('evidence').innerHTML=['Detector utilizado: Sightengine (modelo genai)','Confianza estimada por el modelo: '+pct+'%','La puntuación es una estimación del modelo, no una certeza ni una verificación del contexto.'].map(x=>'<div class="item">'+esc(x)+'</div>').join('');
+     let tips=['Comprueba la publicación original, la fecha y el contexto.','Contrasta lo que afirma la imagen con fuentes confiables.','No uses esta puntuación como única prueba para afirmar que una imagen es falsa o verdadera.'];
+     $('recommendations').innerHTML=tips.map(x=>'<div class="item">✓ '+esc(x)+'</div>').join('');
+     $('explanation').textContent=msg+' '+($('imageContext').value.trim()?'Contexto aportado: '+$('imageContext').value.trim():'No se añadió una descripción adicional.');
+     $('result').style.display='block';$('result').scrollIntoView({behavior:'smooth'});
+   }catch(err){alert('No se pudo completar el análisis: '+err.message)}
+   finally{btn.disabled=false;btn.textContent='Analizar información'}
+   return;
+ }
+ if(active==='video'){
+   const content=$('videoContext').value.trim();if(!content){alert('Describe brevemente el video para revisar su contexto.');return}
+   $('scoreMetric').hidden=true;$('signalsSection').hidden=true;$('evaluationTitle').textContent='Estado de autenticidad';
+   let concern=$('videoConcern').value;let tips=['Revisa el video completo y no solo un fragmento.','Busca la publicación original y comprueba cuándo y dónde se difundió.','Este prototipo no detecta automáticamente videos generados por IA.','No lo compartas como auténtico mientras su origen siga sin comprobarse.'];
+   showResult('AUTENTICIDAD NO DETERMINADA','warn',['Tipo de contenido: video','La descripción se utiliza solo para orientar la revisión.','El archivo no se analiza técnicamente en esta versión.'],tips,'El prototipo todavía no tiene conectado el detector de IA para videos.');return;
+ }
+ let content=$('content').value.trim();if(!content){alert('Pega el texto de la publicación para analizar.');return}
+ let signals=[];rules.forEach(([n,r])=>{if(r.test(content))signals.push(n)});
+ let source=$('source').value.trim(),date=$('date').value,support=$('support').value.trim(),contradict=$('contradict').value.trim(),ctx=$('context').value;
+ if(!source)signals.push('No se proporcionó una fuente identificable');if(!date)signals.push('No se indicó fecha de publicación');
+ $('scoreMetric').hidden=false;$('signalsSection').hidden=false;$('evaluationTitle').textContent='Evaluación de evidencia';$('riskScore').textContent=Math.min(100,signals.length*20)+'/100';
+ $('signals').innerHTML=signals.length?signals.map(s=>'<div class="item"><span class="pill">'+esc(s)+'</span></div>').join(''):'<div class="item">No se detectaron las señales lingüísticas configuradas. Esto no demuestra autenticidad.</div>';
+ let label='NO COMPROBABLE',cls='warn',why='No hay suficientes evidencias registradas para determinar la veracidad.';
+ if(contradict&&!support){label='POSIBLEMENTE FALSA';cls='bad';why='Se aportó evidencia que contradice la afirmación. Comprueba la fuente y su contexto antes de concluir.'}
+ else if(support&&!contradict){label='RESPALDADA POR LA EVIDENCIA APORTADA';cls='good';why='Se aportó evidencia de respaldo, pero debe comprobarse su independencia y confiabilidad.'}
+ else if(support&&contradict){label='EVIDENCIA CONTRADICTORIA';why='Hay evidencias en ambos sentidos. Se necesita investigación adicional.'}
+ if(ctx==='yes'){label='POSIBLEMENTE ENGAÑOSA / FUERA DE CONTEXTO';cls='warn';why='Se indicó que podría faltar contexto. Comprueba fecha, lugar y publicación original.'}
+ showResult(label,cls,[source?'Fuente indicada: '+source:'No se proporcionó una fuente.',date?'Fecha indicada: '+date:'Fecha no indicada.',support?'Se aportó evidencia de respaldo.':'No se aportó evidencia de respaldo.',contradict?'Se aportó evidencia contradictoria.':'No se aportó evidencia contradictoria.'],['Localiza la publicación original y verifica quién la difundió.','Contrasta la afirmación con dos fuentes independientes y confiables.','Comprueba fecha, lugar, autoría y contexto.','No confundas lenguaje alarmista con prueba de falsedad.'],why+' El indicador de señales mide patrones del lenguaje y datos faltantes; no es un porcentaje de falsedad.');
+}
+$('analyze').onclick=analyze;
+</script></body></html>
