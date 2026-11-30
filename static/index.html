@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FakeNews | Detector de desinformación</title>
+<title>NewsDetector | Detector de desinformación</title>
 <style>
 :root{--navy:#172554;--blue:#3156a5;--ink:#20283a;--muted:#68738a;--line:#dce3f0;--bg:#f7f9fd;--green:#18794e;--amber:#936000;--red:#b42318}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink);color-scheme:light}
@@ -20,7 +20,7 @@ button.primary{margin-top:15px;background:var(--blue);color:white;border:0;borde
 @media(max-width:650px){.grid{grid-template-columns:1fr}header h1{font-size:25px}}
 </style></head>
 <body>
-<header><h1>FAKENEWS</h1><p>Detector y analizador de posible desinformación</p></header>
+<header><h1>NewsDetector</h1><p>Detector y analizador de posible desinformación</p></header>
 <main>
 <div class="notice"><b>Prototipo académico:</b> el análisis de imágenes usa un servicio externo especializado. Su resultado es una estimación, no una prueba definitiva. El texto se analiza mediante señales lingüísticas y evidencias ingresadas por el usuario. Los videos todavía requieren revisión contextual.</div>
 <div class="tabs">
@@ -64,7 +64,7 @@ button.primary{margin-top:15px;background:var(--blue);color:white;border:0;borde
 <h3 id="evidenceTitle">Evaluación de fuentes y evidencias</h3><div id="evidence"></div>
 <h3>Recomendaciones</h3><div id="recommendations"></div><p class="muted" id="explanation"></p>
 </section>
-</main><footer>FakeNews · Prototipo académico · Los resultados son orientativos y no sustituyen una verificación profesional.</footer>
+</main><footer>NewsDetector · Prototipo académico · Los resultados son orientativos y no sustituyen una verificación profesional.</footer>
 <script>
 const $=id=>document.getElementById(id);
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['text','image','video'].forEach(k=>$(k+'Panel').hidden=k!==b.dataset.tab);$('textEvidencePanel').hidden=b.dataset.tab!=='text';$('result').style.display='none';});
